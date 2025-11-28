@@ -23,7 +23,9 @@ export class UserController {
 
   @Get()
   findAll() {
-    return this.UserService.findAll();
+    return this.UserService.findAll().map((user) =>
+      this.UserService.removePassword(user),
+    );
   }
 
   @Get(':id')
@@ -38,6 +40,7 @@ export class UserController {
   }
 
   @Post()
+  @HttpCode(HttpStatus.CREATED)
   create(@Body() user: CreateUserDto) {
     if (!user.login || !user.password) {
       throw new BadRequestException('Body does not contain required fields');
@@ -50,16 +53,19 @@ export class UserController {
   update(@Param('id') id: string, @Body() userUpdate: UpdatePasswordDto) {
     if (!isUUID(id)) throw new BadRequestException('Invalid user id');
 
+    if (!userUpdate || !userUpdate.oldPassword || !userUpdate.newPassword) {
+      throw new BadRequestException('Body does not contain required fields');
+    }
+
     const updatedUser = this.UserService.update(id, userUpdate);
 
-    if (!updatedUser.user && !updatedUser.error) {
-      throw new NotFoundException('User not found');
-    }
-    if (updatedUser.error === 'wrong password') {
+    if (!updatedUser) throw new NotFoundException('User not found');
+
+    if (updatedUser === 'wrong password') {
       throw new ForbiddenException('Old password is wrong');
     }
 
-    return updatedUser;
+    return this.UserService.removePassword(updatedUser);
   }
 
   @Delete(':id')

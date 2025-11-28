@@ -9,12 +9,12 @@ export class UserService {
   private users: User[] = [];
 
   findAll() {
-    return this.users.map((user) => this.removePassword(user));
+    return this.users;
   }
 
   findOne(id: string) {
     const user = this.users.find((user) => user.id === id);
-    return this.removePassword(user);
+    return user;
   }
 
   create(userDto: CreateUserDto) {
@@ -29,7 +29,7 @@ export class UserService {
     };
 
     this.users.push(newUser);
-    return this.removePassword(newUser);
+    return newUser;
   }
 
   update(id: string, updateDto: UpdatePasswordDto) {
@@ -37,14 +37,14 @@ export class UserService {
     if (!user) return null;
 
     if (user.password !== updateDto.oldPassword) {
-      return { user: null, error: 'wrong password' };
+      return 'wrong password';
     }
 
     user.password = updateDto.newPassword;
     user.version += 1;
     user.updatedAt = Date.now();
 
-    return { user };
+    return user;
   }
 
   delete(id: string) {
@@ -55,6 +55,7 @@ export class UserService {
   }
 
   removePassword(user: User) {
+    if (!user) return null;
     const userNoPassword = { ...user };
     delete userNoPassword.password;
     return userNoPassword;
