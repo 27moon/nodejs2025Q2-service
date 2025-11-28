@@ -54,6 +54,20 @@ export class TracksController {
   ) {
     if (!isUUID(id)) throw new BadRequestException('Invalid track id');
 
+    if (
+      (updateDto.name !== undefined && typeof updateDto.name !== 'string') ||
+      (updateDto.duration !== undefined &&
+        typeof updateDto.duration !== 'number') ||
+      (updateDto.artistId !== undefined &&
+        updateDto.artistId !== null &&
+        typeof updateDto.artistId !== 'string') ||
+      (updateDto.albumId !== undefined &&
+        updateDto.albumId !== null &&
+        typeof updateDto.albumId !== 'string')
+    ) {
+      throw new BadRequestException('Invalid dto format');
+    }
+
     const updatedTrack = this.TracksService.update(id, updateDto);
 
     if (!updatedTrack) throw new NotFoundException('Track not found');
