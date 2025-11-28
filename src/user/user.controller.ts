@@ -34,7 +34,7 @@ export class UserController {
 
     if (!user) throw new NotFoundException('User not found');
 
-    return user;
+    return this.UserService.removePassword(user);
   }
 
   @Post()
@@ -43,7 +43,7 @@ export class UserController {
       throw new BadRequestException('Body does not contain required fields');
     }
     const newUser = this.UserService.create(user);
-    return newUser;
+    return this.UserService.removePassword(newUser);
   }
 
   @Put(':id')
