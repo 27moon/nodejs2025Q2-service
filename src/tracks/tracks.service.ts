@@ -53,6 +53,19 @@ export class TracksService {
     const deletedTrack = this.findOne(id);
 
     this.tracks = this.tracks.filter((track) => track.id !== id);
+
     return deletedTrack;
+  }
+
+  removeArtistFromTracks(id: string) {
+    this.tracks = this.tracks.map((track) =>
+      track.artistId === id ? { ...track, artistId: null } : track,
+    );
+  }
+
+  removeAlbumFromTracks(albumId: string) {
+    this.tracks = this.tracks.map((track) =>
+      track.albumId === albumId ? { ...track, albumId: null } : track,
+    );
   }
 }
