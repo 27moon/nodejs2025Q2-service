@@ -1,0 +1,81 @@
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  NotFoundException,
+  Param,
+  Post,
+  Put,
+} from '@nestjs/common';
+import { AlbumsService } from './albums.service';
+import { isUUID } from 'class-validator';
+import { CreateAlbumDto } from './dto/create-album.dto';
+
+@Controller('album')
+export class AlbumsController {
+  constructor(private readonly AlbumsService: AlbumsService) {}
+
+  @Get()
+  findAll() {
+    return this.AlbumsService.findAll();
+  }
+
+  @Get(':id')
+  findOne(@Param('id') id: string) {
+    if (!isUUID(id)) throw new BadRequestException('Invalid album id');
+
+    const track = this.AlbumsService.findOne(id);
+
+    if (!track) throw new NotFoundException('Album not found');
+
+    return track;
+  }
+
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  create(@Body() album: CreateAlbumDto) {
+    if (!album.name || !album.year) {
+      throw new BadRequestException('Body does not contain required fields');
+    }
+
+    const newAlbum = this.AlbumsService.create(album);
+    return newAlbum;
+  }
+
+  @Put(':id')
+  update(
+    @Param('id') id: string,
+    @Body()
+    updateDto: CreateAlbumDto,
+  ) {
+    if (!isUUID(id)) throw new BadRequestException('Invalid album id');
+
+    if (
+      (updateDto.name !== undefined && typeof updateDto.name !== 'string') ||
+      (updateDto.year !== undefined && typeof updateDto.year !== 'number') ||
+      (updateDto.artistId !== undefined && typeof updateDto.name !== 'string')
+    ) {
+      throw new BadRequestException('Invalid dto format');
+    }
+
+    const updatedAlbum = this.AlbumsService.update(id, updateDto);
+
+    if (!updatedAlbum) throw new NotFoundException('Album not found');
+
+    return updatedAlbum;
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  delete(@Param('id') id: string) {
+    if (!isUUID(id)) throw new BadRequestException('Invalid album id');
+
+    const deletedAlbum = this.AlbumsService.delete(id);
+
+    if (!deletedAlbum) throw new NotFoundException('Album not found');
+  }
+}
