@@ -1,10 +1,16 @@
-import { Injectable } from '@nestjs/common';
+import { forwardRef, Inject, Injectable } from '@nestjs/common';
 import { Track } from './track.interface';
 import { CreateTrackDto } from './dto/create-track.dto';
 import { v4 as uuidv4 } from 'uuid';
+import { FavoritesService } from '../favorites/favorites.service';
 
 @Injectable()
 export class TracksService {
+  constructor(
+    @Inject(forwardRef(() => FavoritesService))
+    private readonly favoritesService: FavoritesService,
+  ) {}
+
   private tracks: Track[] = [];
 
   findAll() {
@@ -53,6 +59,7 @@ export class TracksService {
     const deletedTrack = this.findOne(id);
 
     this.tracks = this.tracks.filter((track) => track.id !== id);
+    this.favoritesService.removeTrack(id);
 
     return deletedTrack;
   }

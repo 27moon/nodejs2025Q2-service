@@ -1,12 +1,18 @@
-import { Injectable } from '@nestjs/common';
+import { forwardRef, Inject, Injectable } from '@nestjs/common';
 import { Album } from './album.interface';
 import { CreateAlbumDto } from './dto/create-album.dto';
 import { v4 as uuidv4 } from 'uuid';
-import { TracksService } from 'src/tracks/tracks.service';
+import { TracksService } from '../tracks/tracks.service';
+import { FavoritesService } from 'src/favorites/favorites.service';
 
 @Injectable()
 export class AlbumsService {
-  constructor(private readonly tracksService: TracksService) {}
+  constructor(
+    @Inject(forwardRef(() => TracksService))
+    private readonly tracksService: TracksService,
+    @Inject(forwardRef(() => FavoritesService))
+    private readonly favoritesService: FavoritesService,
+  ) {}
   private albums: Album[] = [];
 
   findAll() {
@@ -44,6 +50,8 @@ export class AlbumsService {
 
     this.albums = this.albums.filter((album) => album.id !== id);
     this.tracksService.removeAlbumFromTracks(id);
+
+    this.favoritesService.removeAlbum(id);
 
     return deletedAlbum;
   }
