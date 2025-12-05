@@ -1,0 +1,43 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16
+    container_name: home_library_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: home_library
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - home_library_network
+
+  app:
+    build: .
+    container_name: home_library_app
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+      DATABASE_USER: user
+      DATABASE_PASSWORD: password
+      DATABASE_NAME: home_library
+      PORT: 4000
+    volumes:
+      - ./src:/app/src
+    depends_on:
+      - db
+    networks:
+      - home_library_network
+
+volumes:
+  db_data:
+
+networks:
+  home_library_network:
