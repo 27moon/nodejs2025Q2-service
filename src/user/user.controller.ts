@@ -22,17 +22,16 @@ export class UserController {
   constructor(private readonly UserService: UserService) {}
 
   @Get()
-  findAll() {
-    return this.UserService.findAll().map((user) =>
-      this.UserService.removePassword(user),
-    );
+  async findAll() {
+    const users = await this.UserService.findAll();
+    return users.map((user) => this.UserService.removePassword(user));
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
+  async findOne(@Param('id') id: string) {
     if (!isUUID(id)) throw new BadRequestException('Invalid user id');
 
-    const user = this.UserService.findOne(id);
+    const user = await this.UserService.findOne(id);
 
     if (!user) throw new NotFoundException('User not found');
 
@@ -41,23 +40,23 @@ export class UserController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  create(@Body() user: CreateUserDto) {
+  async create(@Body() user: CreateUserDto) {
     if (!user.login || !user.password) {
       throw new BadRequestException('Body does not contain required fields');
     }
-    const newUser = this.UserService.create(user);
+    const newUser = await this.UserService.create(user);
     return this.UserService.removePassword(newUser);
   }
 
   @Put(':id')
-  update(@Param('id') id: string, @Body() userUpdate: UpdatePasswordDto) {
+  async update(@Param('id') id: string, @Body() userUpdate: UpdatePasswordDto) {
     if (!isUUID(id)) throw new BadRequestException('Invalid user id');
 
     if (!userUpdate || !userUpdate.oldPassword || !userUpdate.newPassword) {
       throw new BadRequestException('Body does not contain required fields');
     }
 
-    const updatedUser = this.UserService.update(id, userUpdate);
+    const updatedUser = await this.UserService.update(id, userUpdate);
 
     if (!updatedUser) throw new NotFoundException('User not found');
 
@@ -70,10 +69,10 @@ export class UserController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  delete(@Param('id') id: string) {
+  async delete(@Param('id') id: string) {
     if (!isUUID(id)) throw new BadRequestException('Invalid user id');
 
-    const deletedUser = this.UserService.delete(id);
+    const deletedUser = await this.UserService.delete(id);
 
     if (!deletedUser) throw new NotFoundException('User not found');
   }

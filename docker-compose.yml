@@ -6,8 +6,8 @@ services:
     container_name: home_library_db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: user
-      POSTGRES_PASSWORD: password
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
       POSTGRES_DB: home_library
     ports:
       - "5432:5432"
@@ -25,9 +25,9 @@ services:
     environment:
       DATABASE_HOST: db
       DATABASE_PORT: 5432
-      DATABASE_USER: user
-      DATABASE_PASSWORD: password
-      DATABASE_NAME: home_library
+      DATABASE_USER: postgres
+      DATABASE_PASSWORD: postgres123
+      POSTGRES_DB: home_library
       PORT: 4000
     volumes:
       - ./src:/app/src
