@@ -1,10 +1,12 @@
 import { forwardRef, Inject, Injectable } from '@nestjs/common';
-import { Artist } from './artist.interface';
 import { CreateArtistDto } from './dto/create-artist.dto';
 import { v4 as uuidv4 } from 'uuid';
 import { TracksService } from '../tracks/tracks.service';
 import { AlbumsService } from '../albums/albums.service';
 import { FavoritesService } from '../favorites/favorites.service';
+import { InjectRepository } from '@nestjs/typeorm';
+import { ArtistEntity } from './entity/artist.entity';
+import { Repository } from 'typeorm';
 
 @Injectable()
 export class ArtistsService {
@@ -15,47 +17,49 @@ export class ArtistsService {
     private readonly albumsService: AlbumsService,
     @Inject(forwardRef(() => TracksService))
     private readonly tracksService: TracksService,
+    @InjectRepository(ArtistEntity)
+    private readonly artistRepository: Repository<ArtistEntity>,
   ) {}
 
-  private artists: Artist[] = [];
-
   findAll() {
-    return this.artists;
+    return this.artistRepository.find();
   }
 
   findOne(id: string) {
-    const artist = this.artists.find((artist) => artist.id === id);
-    return artist;
+    return this.artistRepository.findOneBy({ id });
   }
 
-  create(artistDto: CreateArtistDto) {
-    const newArtist: Artist = {
+  async create(artistDto: CreateArtistDto) {
+    const newArtist = this.artistRepository.create({
       id: uuidv4(),
-      ...artistDto,
-    };
+      name: artistDto.name,
+      grammy: artistDto.grammy,
+    });
 
-    this.artists.push(newArtist);
+    await this.artistRepository.save(newArtist);
     return newArtist;
   }
 
-  update(id: string, updateDto: CreateArtistDto) {
-    const artist = this.findOne(id);
+  async update(id: string, updateDto: CreateArtistDto) {
+    const artist = await this.artistRepository.findOneBy({ id });
     if (!artist) return null;
 
     artist.name = updateDto.name;
     artist.grammy = updateDto.grammy;
 
+    await this.artistRepository.save(artist);
     return artist;
   }
 
-  delete(id: string) {
-    const deletedArtist = this.findOne(id);
+  async delete(id: string) {
+    const deletedArtist = await this.artistRepository.findOneBy({ id });
+    if (!deletedArtist) return null;
 
-    this.artists = this.artists.filter((artist) => artist.id !== id);
-    this.tracksService.removeArtistFromTracks(id);
-    this.albumsService.removeArtistFromAlbums(id);
+    await this.tracksService.removeArtistFromTracks(id);
+    await this.albumsService.removeArtistFromAlbums(id);
+    await this.favoritesService.removeArtist(id);
 
-    this.favoritesService.removeArtist(id);
+    await this.artistRepository.remove(deletedArtist);
 
     return deletedArtist;
   }

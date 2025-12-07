@@ -1,98 +1,125 @@
 import {
+  Injectable,
   BadRequestException,
+  UnprocessableEntityException,
   forwardRef,
   Inject,
-  Injectable,
-  UnprocessableEntityException,
 } from '@nestjs/common';
 import { isUUID } from 'class-validator';
-import { Album } from '../albums/album.interface';
-import { AlbumsService } from '../albums/albums.service';
-import { Artist } from '../artists/artist.interface';
-import { ArtistsService } from '../artists/artists.service';
-import { Track } from '../tracks/track.interface';
+import { Repository } from 'typeorm';
+import { InjectRepository } from '@nestjs/typeorm';
+import { FavoriteEntity } from './entity/favorites.entity';
 import { TracksService } from '../tracks/tracks.service';
+import { AlbumsService } from '../albums/albums.service';
+import { ArtistsService } from '../artists/artists.service';
 
 @Injectable()
 export class FavoritesService {
-  private favoriteArtists: Artist[] = [];
-  private favoriteAlbums: Album[] = [];
-  private favoriteTracks: Track[] = [];
-
   constructor(
-    @Inject(forwardRef(() => ArtistsService))
-    private readonly artistsService: ArtistsService,
-    @Inject(forwardRef(() => AlbumsService))
-    private readonly albumsService: AlbumsService,
     @Inject(forwardRef(() => TracksService))
     private readonly tracksService: TracksService,
+    @Inject(forwardRef(() => AlbumsService))
+    private readonly albumsService: AlbumsService,
+    @Inject(forwardRef(() => ArtistsService))
+    private readonly artistsService: ArtistsService,
+    @InjectRepository(FavoriteEntity)
+    private readonly favoritesRepository: Repository<FavoriteEntity>,
   ) {}
 
-  findAll() {
-    return {
-      artists: this.favoriteArtists,
-      albums: this.favoriteAlbums,
-      tracks: this.favoriteTracks,
-    };
+  async findAll() {
+    const favorites = await this.favoritesRepository.find();
+
+    const tracks = (
+      await Promise.all(
+        favorites
+          .filter((f) => f.trackId)
+          .map((f) => this.tracksService.findOne(f.trackId)),
+      )
+    ).filter(Boolean);
+
+    const albums = (
+      await Promise.all(
+        favorites
+          .filter((f) => f.albumId)
+          .map((f) => this.albumsService.findOne(f.albumId)),
+      )
+    ).filter(Boolean);
+
+    const artists = (
+      await Promise.all(
+        favorites
+          .filter((f) => f.artistId)
+          .map((f) => this.artistsService.findOne(f.artistId)),
+      )
+    ).filter(Boolean);
+
+    return { tracks, albums, artists };
   }
 
-  addTrack(id: string) {
-    if (!isUUID(id)) throw new BadRequestException('Invalid trackId');
+  async addTrack(trackId: string) {
+    if (!isUUID(trackId)) throw new BadRequestException('Invalid trackId');
 
-    const track = this.tracksService.findOne(id);
+    const track = await this.tracksService.findOne(trackId);
     if (!track) throw new UnprocessableEntityException('Track does not exist');
 
-    if (!this.favoriteTracks.find((t) => t.id === id))
-      this.favoriteTracks.push(track);
+    const exists = await this.favoritesRepository.findOneBy({ trackId });
+    if (!exists) {
+      const favorite = this.favoritesRepository.create({ trackId });
+      await this.favoritesRepository.save(favorite);
+    }
 
-    return { message: 'Track was successfully added to favorites' };
+    return { message: 'Track added to favorites' };
   }
 
-  removeTrack(id: string): void {
-    if (!isUUID(id)) throw new BadRequestException('Invalid trackId');
+  async removeTrack(trackId: string) {
+    if (!isUUID(trackId)) throw new BadRequestException('Invalid trackId');
 
-    const index = this.favoriteTracks.findIndex((t) => t.id === id);
-    if (index !== -1) this.favoriteTracks.splice(index, 1);
+    const favorite = await this.favoritesRepository.findOneBy({ trackId });
+    if (favorite) await this.favoritesRepository.remove(favorite);
   }
 
-  addAlbum(id: string) {
-    if (!isUUID(id)) throw new BadRequestException('Invalid albumId');
+  async addAlbum(albumId: string) {
+    if (!isUUID(albumId)) throw new BadRequestException('Invalid albumId');
 
-    const album = this.albumsService.findOne(id);
+    const album = await this.albumsService.findOne(albumId);
     if (!album) throw new UnprocessableEntityException('Album does not exist');
 
-    if (!this.favoriteAlbums.find((a) => a.id === id))
-      this.favoriteAlbums.push(album);
+    const exists = await this.favoritesRepository.findOneBy({ albumId });
+    if (!exists) {
+      const favorite = this.favoritesRepository.create({ albumId });
+      await this.favoritesRepository.save(favorite);
+    }
 
-    return { message: 'Album was successfully added to favorites' };
+    return { message: 'Album added to favorites' };
   }
 
-  removeAlbum(id: string): void {
-    if (!isUUID(id)) throw new BadRequestException('Invalid albumId');
+  async removeAlbum(albumId: string) {
+    if (!isUUID(albumId)) throw new BadRequestException('Invalid albumId');
 
-    const index = this.favoriteAlbums.findIndex((a) => a.id === id);
-    if (index !== -1) this.favoriteAlbums.splice(index, 1);
+    const favorite = await this.favoritesRepository.findOneBy({ albumId });
+    if (favorite) await this.favoritesRepository.remove(favorite);
   }
 
-  addArtist(id: string) {
-    if (!isUUID(id)) throw new BadRequestException('Invalid artistId');
+  async addArtist(artistId: string) {
+    if (!isUUID(artistId)) throw new BadRequestException('Invalid artistId');
 
-    const artist = this.artistsService.findOne(id);
+    const artist = await this.artistsService.findOne(artistId);
     if (!artist)
       throw new UnprocessableEntityException('Artist does not exist');
 
-    if (!this.favoriteArtists.find((a) => a.id === id))
-      this.favoriteArtists.push(artist);
+    const exists = await this.favoritesRepository.findOneBy({ artistId });
+    if (!exists) {
+      const favorite = this.favoritesRepository.create({ artistId });
+      await this.favoritesRepository.save(favorite);
+    }
 
-    return { message: 'Artist was successfully added to favorites' };
+    return { message: 'Artist added to favorites' };
   }
 
-  removeArtist(id: string): void {
-    if (!isUUID(id)) throw new BadRequestException('Invalid artistId');
+  async removeArtist(artistId: string) {
+    if (!isUUID(artistId)) throw new BadRequestException('Invalid artistId');
 
-    const index = this.favoriteArtists.findIndex((a) => a.id === id);
-    if (index !== -1) this.favoriteArtists.splice(index, 1);
-
-    this.favoriteArtists.splice(index, 1);
+    const favorite = await this.favoritesRepository.findOneBy({ artistId });
+    if (favorite) await this.favoritesRepository.remove(favorite);
   }
 }

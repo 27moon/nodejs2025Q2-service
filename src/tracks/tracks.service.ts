@@ -3,40 +3,44 @@ import { Track } from './track.interface';
 import { CreateTrackDto } from './dto/create-track.dto';
 import { v4 as uuidv4 } from 'uuid';
 import { FavoritesService } from '../favorites/favorites.service';
+import { InjectRepository } from '@nestjs/typeorm';
+import { TrackEntity } from './entity/track.entity';
+import { Repository } from 'typeorm';
 
 @Injectable()
 export class TracksService {
   constructor(
     @Inject(forwardRef(() => FavoritesService))
     private readonly favoritesService: FavoritesService,
+
+    @InjectRepository(TrackEntity)
+    private trackRepository: Repository<TrackEntity>,
   ) {}
 
-  private tracks: Track[] = [];
-
   findAll() {
-    return this.tracks;
+    return this.trackRepository.find();
   }
 
   findOne(id: string) {
-    const track = this.tracks.find((track) => track.id === id);
+    const track = this.trackRepository.findOneBy({ id });
     return track;
   }
 
-  create(dto: CreateTrackDto) {
-    const newTrack: Track = {
+  async create(dto: CreateTrackDto) {
+    const newTrack: Track = this.trackRepository.create({
       id: uuidv4(),
       name: dto.name,
+      duration: dto.duration,
       artistId: dto.artistId ?? null,
       albumId: dto.albumId ?? null,
-      duration: dto.duration,
-    };
+    });
 
-    this.tracks.push(newTrack);
+    await this.trackRepository.save(newTrack);
     return newTrack;
   }
 
-  update(id: string, updateDto: Partial<CreateTrackDto>) {
-    const track = this.findOne(id);
+  async update(id: string, updateDto: Partial<CreateTrackDto>) {
+    const track = await this.trackRepository.findOneBy({ id });
 
     if (!track) return null;
 
@@ -52,27 +56,38 @@ export class TracksService {
     if (updateDto.albumId !== undefined) {
       track.albumId = updateDto.albumId ?? null;
     }
+    await this.trackRepository.save(track);
+
     return track;
   }
 
-  delete(id: string) {
-    const deletedTrack = this.findOne(id);
+  async delete(id: string) {
+    const deletedTrack = await this.trackRepository.findOneBy({ id });
+    if (!deletedTrack) return null;
 
-    this.tracks = this.tracks.filter((track) => track.id !== id);
-    this.favoritesService.removeTrack(id);
-
+    await this.trackRepository.delete(id);
     return deletedTrack;
   }
 
-  removeArtistFromTracks(id: string) {
-    this.tracks = this.tracks.map((track) =>
-      track.artistId === id ? { ...track, artistId: null } : track,
-    );
+  async removeArtistFromTracks(id: string) {
+    const tracks = await this.trackRepository.find();
+
+    for (const track of tracks) {
+      if (track.artistId === id) {
+        track.artistId = null;
+        await this.trackRepository.save(track);
+      }
+    }
   }
 
-  removeAlbumFromTracks(albumId: string) {
-    this.tracks = this.tracks.map((track) =>
-      track.albumId === albumId ? { ...track, albumId: null } : track,
-    );
+  async removeAlbumFromTracks(albumId: string) {
+    const tracks = await this.trackRepository.find();
+
+    for (const track of tracks) {
+      if (track.albumId === albumId) {
+        track.albumId = null;
+        await this.trackRepository.save(track);
+      }
+    }
   }
 }

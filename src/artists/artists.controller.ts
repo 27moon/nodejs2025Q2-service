@@ -20,15 +20,15 @@ export class ArtistsController {
   constructor(private readonly ArtistsService: ArtistsService) {}
 
   @Get()
-  findAll() {
-    return this.ArtistsService.findAll();
+  async findAll() {
+    return await this.ArtistsService.findAll();
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
+  async findOne(@Param('id') id: string) {
     if (!isUUID(id)) throw new BadRequestException('Invalid artist id');
 
-    const artist = this.ArtistsService.findOne(id);
+    const artist = await this.ArtistsService.findOne(id);
 
     if (!artist) throw new NotFoundException('Artist not found');
 
@@ -37,17 +37,17 @@ export class ArtistsController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  create(@Body() artist: CreateArtistDto) {
+  async create(@Body() artist: CreateArtistDto) {
     if (!artist.name || !artist.grammy) {
       throw new BadRequestException('Body does not contain required fields');
     }
 
-    const newArtist = this.ArtistsService.create(artist);
+    const newArtist = await this.ArtistsService.create(artist);
     return newArtist;
   }
 
   @Put(':id')
-  update(
+  async update(
     @Param('id') id: string,
     @Body()
     updateDto: CreateArtistDto,
@@ -61,7 +61,7 @@ export class ArtistsController {
       throw new BadRequestException('Invalid dto format');
     }
 
-    const updatedArtist = this.ArtistsService.update(id, updateDto);
+    const updatedArtist = await this.ArtistsService.update(id, updateDto);
 
     if (!updatedArtist) throw new NotFoundException('Artist not found');
 
@@ -70,10 +70,10 @@ export class ArtistsController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  delete(@Param('id') id: string) {
+  async delete(@Param('id') id: string) {
     if (!isUUID(id)) throw new BadRequestException('Invalid artist id');
 
-    const deletedArtist = this.ArtistsService.delete(id);
+    const deletedArtist = await this.ArtistsService.delete(id);
 
     if (!deletedArtist) throw new NotFoundException('Artist not found');
   }

@@ -20,15 +20,15 @@ export class AlbumsController {
   constructor(private readonly AlbumsService: AlbumsService) {}
 
   @Get()
-  findAll() {
-    return this.AlbumsService.findAll();
+  async findAll() {
+    return await this.AlbumsService.findAll();
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
+  async findOne(@Param('id') id: string) {
     if (!isUUID(id)) throw new BadRequestException('Invalid album id');
 
-    const track = this.AlbumsService.findOne(id);
+    const track = await this.AlbumsService.findOne(id);
 
     if (!track) throw new NotFoundException('Album not found');
 
@@ -37,17 +37,17 @@ export class AlbumsController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  create(@Body() album: CreateAlbumDto) {
+  async create(@Body() album: CreateAlbumDto) {
     if (!album.name || !album.year) {
       throw new BadRequestException('Body does not contain required fields');
     }
 
-    const newAlbum = this.AlbumsService.create(album);
+    const newAlbum = await this.AlbumsService.create(album);
     return newAlbum;
   }
 
   @Put(':id')
-  update(
+  async update(
     @Param('id') id: string,
     @Body()
     updateDto: CreateAlbumDto,
@@ -62,7 +62,7 @@ export class AlbumsController {
       throw new BadRequestException('Invalid dto format');
     }
 
-    const updatedAlbum = this.AlbumsService.update(id, updateDto);
+    const updatedAlbum = await this.AlbumsService.update(id, updateDto);
 
     if (!updatedAlbum) throw new NotFoundException('Album not found');
 
@@ -71,10 +71,10 @@ export class AlbumsController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  delete(@Param('id') id: string) {
+  async delete(@Param('id') id: string) {
     if (!isUUID(id)) throw new BadRequestException('Invalid album id');
 
-    const deletedAlbum = this.AlbumsService.delete(id);
+    const deletedAlbum = await this.AlbumsService.delete(id);
 
     if (!deletedAlbum) throw new NotFoundException('Album not found');
   }

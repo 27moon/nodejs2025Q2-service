@@ -1,9 +1,11 @@
 import { forwardRef, Inject, Injectable } from '@nestjs/common';
-import { Album } from './album.interface';
 import { CreateAlbumDto } from './dto/create-album.dto';
 import { v4 as uuidv4 } from 'uuid';
 import { TracksService } from '../tracks/tracks.service';
 import { FavoritesService } from 'src/favorites/favorites.service';
+import { AlbumEntity } from './entity/album.entity';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 
 @Injectable()
 export class AlbumsService {
@@ -12,53 +14,63 @@ export class AlbumsService {
     private readonly tracksService: TracksService,
     @Inject(forwardRef(() => FavoritesService))
     private readonly favoritesService: FavoritesService,
+    @InjectRepository(AlbumEntity)
+    private readonly albumRepository: Repository<AlbumEntity>,
   ) {}
-  private albums: Album[] = [];
 
   findAll() {
-    return this.albums;
+    return this.albumRepository.find();
   }
 
   findOne(id: string) {
-    const album = this.albums.find((album) => album.id === id);
+    const album = this.albumRepository.findOneBy({ id });
     return album;
   }
 
-  create(albumDto: CreateAlbumDto) {
-    const newAlbum: Album = {
+  async create(albumDto: CreateAlbumDto) {
+    const newAlbum = this.albumRepository.create({
       id: uuidv4(),
-      ...albumDto,
-    };
+      name: albumDto.name,
+      year: albumDto.year,
+      artistId: albumDto.artistId ?? null,
+    });
 
-    this.albums.push(newAlbum);
+    await this.albumRepository.save(newAlbum);
     return newAlbum;
   }
 
-  update(id: string, updateDto: CreateAlbumDto) {
-    const album = this.findOne(id);
+  async update(id: string, updateDto: CreateAlbumDto) {
+    const album = await this.albumRepository.findOneBy({ id });
     if (!album) return null;
 
     album.name = updateDto.name;
     album.year = updateDto.year;
     album.artistId = updateDto.artistId;
 
+    await this.albumRepository.save(album);
     return album;
   }
 
-  delete(id: string) {
-    const deletedAlbum = this.findOne(id);
+  async delete(id: string) {
+    const deletedAlbum = await this.albumRepository.findOneBy({ id });
+    if (!deletedAlbum) return null;
 
-    this.albums = this.albums.filter((album) => album.id !== id);
-    this.tracksService.removeAlbumFromTracks(id);
+    await this.tracksService.removeAlbumFromTracks(id);
+    await this.favoritesService.removeAlbum(id);
 
-    this.favoritesService.removeAlbum(id);
+    await this.albumRepository.remove(deletedAlbum);
 
     return deletedAlbum;
   }
 
-  removeArtistFromAlbums(id: string) {
-    this.albums = this.albums.map((album) =>
-      album.artistId === id ? { ...album, artistId: null } : album,
-    );
+  async removeArtistFromAlbums(id: string) {
+    const albums = await this.albumRepository.find();
+
+    for (const album of albums) {
+      if (album.artistId === id) {
+        album.artistId = null;
+        await this.albumRepository.save(album);
+      }
+    }
   }
 }
