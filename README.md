@@ -18,18 +18,22 @@ cp .env.example .env
 
 ## Running application
 
-### Development mode:
-
+### Build and start Docker containers
 ```
-npm start:dev
+docker-compose up --build
 ```
-
-### Production mode:
-
+To stop containers and remove volumes:
 ```
-npm start
+docker-compose down -v
 ```
-
+### Stop containers and remove volumes
+```
+docker-compose down -v
+```
+### View logs
+```
+docker-compose logs -f
+```
 ## Testing
 
 ```
