@@ -31,6 +31,8 @@ services:
       PORT: 4000
     volumes:
       - ./src:/app/src
+      - ./package.json:/app/package.json
+      - ./package.json:/app/package.json
     depends_on:
       - db
     networks:
